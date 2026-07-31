@@ -24,16 +24,110 @@ import java.util.Map;
  */
 public class Main {
 
-    // TODO: Update connection details as per your MySQL local server settings
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/your_database";
+    private static final String DB_URL =
+            "jdbc:mysql://localhost:3306/cpan211_lab10";
     private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "password";
-    
-    // TODO: Set your actual student number
-    private static final String STUDENT_NUMBER = "n01234567";
+    private static final String DB_PASSWORD = "H05011995o.";
+
+    private static final String STUDENT_NUMBER = "n10003818";
 
     public static void main(String[] args) {
-        // Implement the JDBC logic and Java collections aggregation here
-        System.out.println("CPAN 211 Lab 10 - DB Connectivity");
+        try {
+            runLab();
+        } catch (Exception e) {
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+
+    private static void runLab() throws Exception {
+
+        Class.forName("com.mysql.cj.jdbc.Driver");
+
+        try (Connection connection =
+                     DriverManager.getConnection(
+                             DB_URL,
+                             DB_USER,
+                             DB_PASSWORD)) {
+
+            String tableName = STUDENT_NUMBER + "_Orders";
+
+            // Create the student-specific Orders table
+            try (Statement statement = connection.createStatement()) {
+
+                statement.executeUpdate(
+                        "DROP TABLE IF EXISTS " + tableName);
+
+                String createTable =
+                        "CREATE TABLE " + tableName + " (" +
+                        "Customer VARCHAR(50), " +
+                        "Product VARCHAR(50), " +
+                        "Price INT)";
+
+                statement.executeUpdate(createTable);
+            }
+
+            // Insert the sales data
+            String insertSQL =
+                    "INSERT INTO " + tableName +
+                    " (Customer, Product, Price) VALUES (?, ?, ?)";
+
+            try (PreparedStatement preparedStatement =
+                         connection.prepareStatement(insertSQL)) {
+
+                String[][] sales = {
+                        {"Washington", "Dress", "119"},
+                        {"Adams", "Shirt", "55"},
+                        {"Adams", "Tie", "22"},
+                        {"Washington", "Blouse", "75"},
+                        {"Franklin", "Hat", "33"},
+                        {"Livingston", "Gloves", "19"},
+                        {"Livingston", "Pants", "89"},
+                        {"Read", "Dress", "99"}
+                };
+
+                for (String[] sale : sales) {
+                    preparedStatement.setString(1, sale[0]);
+                    preparedStatement.setString(2, sale[1]);
+                    preparedStatement.setInt(3, Integer.parseInt(sale[2]));
+                    preparedStatement.executeUpdate();
+                }
+            }
+
+            // Retrieve records and calculate totals in Java
+            Map<String, Integer> customerBills = new HashMap<>();
+
+            String selectSQL =
+                    "SELECT Customer, Product, Price FROM " + tableName;
+
+            try (Statement statement = connection.createStatement();
+                 ResultSet resultSet =
+                         statement.executeQuery(selectSQL)) {
+
+                while (resultSet.next()) {
+
+                    String customer =
+                            resultSet.getString("Customer");
+
+                    int price =
+                            resultSet.getInt("Price");
+
+                    customerBills.put(
+                            customer,
+                            customerBills.getOrDefault(customer, 0)
+                                    + price
+                    );
+                }
+            }
+
+            // Print each customer only once
+            System.out.println("Final bills:");
+
+            for (Map.Entry<String, Integer> entry :
+                    customerBills.entrySet()) {
+
+                System.out.println(
+                        entry.getKey() + ": $" + entry.getValue());
+            }
+        }
     }
 }
