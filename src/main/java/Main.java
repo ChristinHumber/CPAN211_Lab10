@@ -6,34 +6,83 @@ import java.sql.Statement;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * CPAN 211 Lab 10 - DB Connectivity
- * 
- * Goals:
- * - Practice JDBC
- * 
- * Instructions:
- * 1. Load the MySQL database driver.
- * 2. Connect to the database.
- * 3. Create a table named 'YourStudentNumber_Orders' (e.g. n01234567_Orders).
- * 4. Populate the table with the data from 'salesScripts.sql' located in resources.
- * 5. Retrieve all the records through an SQL query.
- * 6. Provide a printout of all customers with their final bills (total price summed in Java, not SQL).
- * 7. Ensure each customer is listed only once by using a Java Collection (e.g., Map).
- * 8. Handle all exceptions cleanly so that main does not throw any exceptions.
- */
 public class Main {
 
-    // TODO: Update connection details as per your MySQL local server settings
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/your_database";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/cpan211";
     private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "password";
-    
-    // TODO: Set your actual student number
-    private static final String STUDENT_NUMBER = "n01234567";
+    private static final String DB_PASSWORD = "Humber@123";
+    private static final String STUDENT_NUMBER = "n01752801";
 
     public static void main(String[] args) {
-        // Implement the JDBC logic and Java collections aggregation here
+
         System.out.println("CPAN 211 Lab 10 - DB Connectivity");
+
+        Map<String, Integer> customerBills = new HashMap<>();
+
+        try {
+
+            // Load JDBC Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+            // Connect to MySQL
+            Connection connection = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+
+            String tableName = STUDENT_NUMBER + "_Orders";
+
+            Statement statement = connection.createStatement();
+
+            // Create table
+            String createTable =
+                    "CREATE TABLE IF NOT EXISTS " + tableName +
+                            " (Customer VARCHAR(50), Product VARCHAR(50), Price INT)";
+
+            statement.executeUpdate(createTable);
+
+            // Clear old data
+            statement.executeUpdate("DELETE FROM " + tableName);
+
+            // Copy data from Sales table
+            statement.executeUpdate(
+                    "INSERT INTO " + tableName +
+                            " (Customer, Product, Price) " +
+                            "SELECT Customer, Product, Price FROM Sales"
+            );
+
+            // Read data
+            String sql = "SELECT Customer, Price FROM " + tableName;
+
+            PreparedStatement preparedStatement =
+                    connection.prepareStatement(sql);
+
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+
+                String customer = resultSet.getString("Customer");
+                int price = resultSet.getInt("Price");
+
+                if (customerBills.containsKey(customer)) {
+                    customerBills.put(customer,
+                            customerBills.get(customer) + price);
+                } else {
+                    customerBills.put(customer, price);
+                }
+            }
+
+            // Print results
+            System.out.println("\n===== CUSTOMER FINAL BILLS =====");
+
+            for (Map.Entry<String, Integer> entry : customerBills.entrySet()) {
+                System.out.println(entry.getKey() + " : $" + entry.getValue());
+            }
+
+            resultSet.close();
+            preparedStatement.close();
+            statement.close();
+            connection.close();
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 }
