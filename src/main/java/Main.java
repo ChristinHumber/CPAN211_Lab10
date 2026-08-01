@@ -31,9 +31,12 @@ import java.util.Map;
  */
 public class Main {
 
-    // TODO: Update connection details as per your MySQL local server settings
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/cpan211";
+    // Local MySQL server settings. createDatabaseIfNotExist lets the schema be
+    // built on the first run rather than having to be created by hand beforehand.
+    private static final String DB_URL =
+            "jdbc:mysql://localhost:3306/cpan211?createDatabaseIfNotExist=true";
     private static final String DB_USER = "root";
+    // TODO: set this to your local MySQL root password before running
     private static final String DB_PASSWORD = "password";
 
     private static final String STUDENT_NUMBER = "n01761948";
