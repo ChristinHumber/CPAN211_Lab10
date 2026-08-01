@@ -1,17 +1,19 @@
--- Create a table named 'Sales'
-CREATE TABLE Sales (
-    Customer VARCHAR(50),
-    Product VARCHAR(50),
-    Price INT
-);
+INSERT INTO n01727992_Orders
+(customer_name, amount)
+VALUES ('John', 100);
 
--- Insert data into the 'Sales' table
-INSERT INTO Sales (Customer, Product, Price) VALUES
-('Washington', 'Dress', 119),
-('Adams', 'Shirt', 55),
-('Adams', 'Tie', 22),
-('Washington', 'Blouse', 75),
-('Franklin', 'Hat', 33),
-('Livingston', 'Gloves', 19),
-('Livingston', 'Pants', 89),
-('Read', 'Dress', 99);
+INSERT INTO n01727992_Orders
+(customer_name, amount)
+VALUES ('Mary', 200);
+
+INSERT INTO n01727992_Orders
+(customer_name, amount)
+VALUES ('John', 150);
+
+INSERT INTO n01727992_Orders
+(customer_name, amount)
+VALUES ('Sam', 300);
+
+INSERT INTO n01727992_Orders
+(customer_name, amount)
+VALUES ('Mary', 250);
