@@ -1,39 +1,156 @@
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * CPAN 211 Lab 10 - DB Connectivity
- * 
- * Goals:
- * - Practice JDBC
- * 
- * Instructions:
- * 1. Load the MySQL database driver.
- * 2. Connect to the database.
- * 3. Create a table named 'YourStudentNumber_Orders' (e.g. n01234567_Orders).
- * 4. Populate the table with the data from 'salesScripts.sql' located in resources.
- * 5. Retrieve all the records through an SQL query.
- * 6. Provide a printout of all customers with their final bills (total price summed in Java, not SQL).
- * 7. Ensure each customer is listed only once by using a Java Collection (e.g., Map).
- * 8. Handle all exceptions cleanly so that main does not throw any exceptions.
- */
 public class Main {
 
-    // TODO: Update connection details as per your MySQL local server settings
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/your_database";
+    // MySQL database connection information
+    private static final String DB_URL =
+            "jdbc:mysql://localhost:3306/cpan211_lab10";
+
     private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "password";
-    
-    // TODO: Set your actual student number
-    private static final String STUDENT_NUMBER = "n01234567";
+
+    private static final String DB_PASSWORD = "N01440923!";
+
+    private static final String STUDENT_NUMBER = "n01440923";
 
     public static void main(String[] args) {
-        // Implement the JDBC logic and Java collections aggregation here
-        System.out.println("CPAN 211 Lab 10 - DB Connectivity");
+        runLab();
+    }
+
+    private static void runLab() {
+        String tableName = STUDENT_NUMBER + "_Orders";
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+            try (Connection connection = DriverManager.getConnection(
+                    DB_URL, DB_USER, DB_PASSWORD)) {
+
+                createAndPopulateTable(connection, tableName);
+
+                Map<String, Integer> customerBills =
+                        calculateCustomerBills(connection, tableName);
+
+                printCustomerBills(customerBills);
+            }
+
+        } catch (ClassNotFoundException e) {
+            System.out.println("MySQL driver could not be loaded.");
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        } catch (IOException e) {
+            System.out.println("Could not read salesScripts.sql.");
+        }
+    }
+
+    private static void createAndPopulateTable(
+            Connection connection, String tableName)
+            throws SQLException, IOException {
+
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate(
+                    "DROP TABLE IF EXISTS " + tableName
+            );
+        }
+
+        String script = readSqlScript();
+
+        script = script.replace("Sales", tableName);
+
+        StringBuilder cleanedScript = new StringBuilder();
+
+        for (String line : script.split("\\R")) {
+            if (!line.trim().startsWith("--")) {
+                cleanedScript.append(line).append("\n");
+            }
+        }
+
+        String[] sqlStatements = cleanedScript.toString().split(";");
+
+        try (Statement statement = connection.createStatement()) {
+            for (String sql : sqlStatements) {
+                if (!sql.trim().isEmpty()) {
+                    statement.execute(sql.trim());
+                }
+            }
+        }
+
+        System.out.println(
+                "Table created successfully: " + tableName
+        );
+    }
+
+    private static String readSqlScript() throws IOException {
+        try (InputStream inputStream =
+                     Main.class.getClassLoader()
+                             .getResourceAsStream("salesScripts.sql")) {
+
+            if (inputStream == null) {
+                throw new IOException("salesScripts.sql was not found.");
+            }
+
+            return new String(
+                    inputStream.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+        }
+    }
+
+    private static Map<String, Integer> calculateCustomerBills(
+            Connection connection, String tableName)
+            throws SQLException {
+
+        Map<String, Integer> customerBills =
+                new LinkedHashMap<>();
+
+        String sql =
+                "SELECT Customer, Product, Price FROM " + tableName;
+
+        try (PreparedStatement preparedStatement =
+                     connection.prepareStatement(sql);
+
+             ResultSet resultSet =
+                     preparedStatement.executeQuery()) {
+
+            while (resultSet.next()) {
+                String customer =
+                        resultSet.getString("Customer");
+
+                int price =
+                        resultSet.getInt("Price");
+
+                customerBills.merge(
+                        customer,
+                        price,
+                        Integer::sum
+                );
+            }
+        }
+
+        return customerBills;
+    }
+
+    private static void printCustomerBills(
+            Map<String, Integer> customerBills) {
+
+        System.out.println("\nCustomer Final Bills");
+        System.out.println("--------------------");
+
+        for (Map.Entry<String, Integer> entry
+                : customerBills.entrySet()) {
+
+            System.out.println(
+                    entry.getKey() + ": $" + entry.getValue()
+            );
+        }
     }
 }
