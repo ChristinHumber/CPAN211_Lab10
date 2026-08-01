@@ -1,12 +1,12 @@
 -- Create a table named 'Sales'
-CREATE TABLE Sales (
+CREATE TABLE n01708732_Orders (
     Customer VARCHAR(50),
     Product VARCHAR(50),
     Price INT
 );
 
 -- Insert data into the 'Sales' table
-INSERT INTO Sales (Customer, Product, Price) VALUES
+INSERT INTO n01708732_Orders (Customer, Product, Price) VALUES
 ('Washington', 'Dress', 119),
 ('Adams', 'Shirt', 55),
 ('Adams', 'Tie', 22),
